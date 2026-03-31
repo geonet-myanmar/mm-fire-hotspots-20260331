@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Myanmar Active Fire Hotspot Dashboard</title>
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Dashboard styles -->
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────── -->
+<header id="header">
+    <div class="header-left">
+        <h1>🔥 Myanmar Active Fire Hotspot Dashboard</h1>
+        <span class="subtitle">NASA FIRMS Data · Southeast Asia Regional Context</span>
+    </div>
+    <div class="header-right">
+        <div class="period-selector" role="group" aria-label="Time period">
+            <button class="period-btn active" data-period="24h">24 h</button>
+            <button class="period-btn" data-period="48h">48 h</button>
+            <button class="period-btn" data-period="7d">7 d</button>
+        </div>
+        <div id="date-display" class="date-display"></div>
+    </div>
+</header>
+
+<!-- ── Summary Cards ───────────────────────────────────────────────────── -->
+<section id="cards" class="cards-row">
+    <div class="card card-total">
+        <div class="card-icon">🌐</div>
+        <div class="card-body">
+            <div class="card-value" id="total-count">—</div>
+            <div class="card-label">Total Hotspots</div>
+        </div>
+    </div>
+    <div class="card card-myanmar">
+        <div class="card-icon">📍</div>
+        <div class="card-body">
+            <div class="card-value" id="myanmar-count">—</div>
+            <div class="card-label">Myanmar Hotspots</div>
+        </div>
+    </div>
+    <div class="card card-sensors">
+        <div class="card-icon">🛰️</div>
+        <div class="card-body">
+            <div class="card-value" id="sensor-count">—</div>
+            <div class="card-label">Active Sensors</div>
+        </div>
+    </div>
+    <div class="card card-frp">
+        <div class="card-icon">🔥</div>
+        <div class="card-body">
+            <div class="card-value" id="avg-frp">—</div>
+            <div class="card-label">Avg FRP (MW)</div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Main Content: Map + Side Panel ──────────────────────────────────── -->
+<section id="main" class="main-row">
+    <!-- Map -->
+    <div class="map-container">
+        <div id="map"></div>
+        <!-- Map overlay controls -->
+        <div id="map-controls" class="map-controls">
+            <h3>Sensor Layers</h3>
+            <label class="sensor-toggle" data-sensor="MODIS">
+                <input type="checkbox" checked>
+                <span class="sensor-dot" style="background:#ff6b35"></span>
+                MODIS 1 km
+            </label>
+            <label class="sensor-toggle" data-sensor="VIIRS S-NPP">
+                <input type="checkbox" checked>
+                <span class="sensor-dot" style="background:#e63946"></span>
+                VIIRS S-NPP
+            </label>
+            <label class="sensor-toggle" data-sensor="VIIRS NOAA-20">
+                <input type="checkbox" checked>
+                <span class="sensor-dot" style="background:#f72585"></span>
+                VIIRS NOAA-20
+            </label>
+            <label class="sensor-toggle" data-sensor="VIIRS NOAA-21">
+                <input type="checkbox" checked>
+                <span class="sensor-dot" style="background:#ffd166"></span>
+                VIIRS NOAA-21
+            </label>
+            <hr>
+            <label class="sensor-toggle" data-layer="admin">
+                <input type="checkbox" checked>
+                <span class="sensor-dot" style="background:#06d6a0"></span>
+                Admin Boundaries
+            </label>
+            <hr>
+            <h3>Date Filter</h3>
+            <div class="date-filter">
+                <label>From <input type="date" id="date-from"></label>
+                <label>To&ensp; <input type="date" id="date-to"></label>
+                <button id="btn-reset-dates" class="btn-sm">Reset</button>
+            </div>
+            <hr>
+            <h3>Day / Night</h3>
+            <div class="dn-filter">
+                <label><input type="checkbox" id="filter-day" checked> ☀️ Day</label>
+                <label><input type="checkbox" id="filter-night" checked> 🌙 Night</label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Side charts -->
+    <div class="side-panel">
+        <div class="chart-card">
+            <h3>Hotspots by Sensor</h3>
+            <canvas id="chart-sensor"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3>Myanmar vs SE Asian Neighbors</h3>
+            <canvas id="chart-country"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3>Confidence Distribution</h3>
+            <canvas id="chart-confidence"></canvas>
+        </div>
+    </div>
+</section>
+
+<!-- ── Bottom Charts ───────────────────────────────────────────────────── -->
+<section id="bottom" class="bottom-row">
+    <div class="chart-card chart-wide">
+        <h3>Hotspot Trends Over Time</h3>
+        <canvas id="chart-timeseries"></canvas>
+    </div>
+</section>
+
+<section id="bottom2" class="bottom-row">
+    <div class="chart-card chart-half">
+        <h3>Myanmar Hotspots by State / Region</h3>
+        <canvas id="chart-state"></canvas>
+    </div>
+    <div class="chart-card chart-half">
+        <h3>Average Fire Radiative Power by Sensor</h3>
+        <canvas id="chart-frp"></canvas>
+    </div>
+</section>
+
+<!-- ── Footer ──────────────────────────────────────────────────────────── -->
+<footer>
+    <p>
+        Data: <a href="https://firms.modaps.eosdis.nasa.gov/" target="_blank" rel="noopener">NASA FIRMS</a>
+        · Sensors: MODIS (Terra/Aqua), VIIRS (Suomi NPP, NOAA-20, NOAA-21)
+        · Boundaries: Myanmar admin1 (MIMU)
+    </p>
+</footer>
+
+<!-- ── Loading Overlay ─────────────────────────────────────────────────── -->
+<div id="loading-overlay" class="loading-overlay">
+    <div class="spinner"></div>
+    <p id="loading-text">Loading hotspot data…</p>
+</div>
+
+<!-- Dashboard logic -->
+<script src="js/dashboard.js"></script>
+</body>
+</html>
